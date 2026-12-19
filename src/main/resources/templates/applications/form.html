@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout(~{::title}, ~{::main}, 'applications')}">
+<head>
+    <title th:text="${applicationId != null} ? 'Modifier la candidature — JobTracker' : 'Nouvelle candidature — JobTracker'">Candidature — JobTracker</title>
+</head>
+<body>
+<main>
+    <h1 th:text="${applicationId != null} ? 'Modifier la candidature' : 'Nouvelle candidature'">Nouvelle candidature</h1>
+
+    <form class="stacked card" method="post" novalidate th:object="${form}"
+          th:action="${applicationId != null} ? @{/applications/{id}(id=${applicationId})} : @{/applications}">
+
+        <p class="alert alert-error" role="alert" th:if="${#fields.hasAnyErrors()}">
+            Le formulaire contient des erreurs. Corrigez les champs indiqués.
+        </p>
+
+        <div class="field" th:classappend="${#fields.hasErrors('companyId')} ? 'has-error'">
+            <label for="companyId">Entreprise <span class="required" aria-hidden="true">*</span></label>
+            <select th:field="*{companyId}" required
+                    data-contacts-url="/companies/{id}/contacts/options"
+                    hx-get="/companies/{id}/contacts/options" hx-trigger="change"
+                    hx-target="#contactId" hx-swap="innerHTML"
+                    th:attr="aria-invalid=${#fields.hasErrors('companyId')} ? 'true' : null">
+                <option value="">— Choisir une entreprise —</option>
+                <option th:each="c : ${companies}" th:value="${c.code}" th:text="${c.label}">Entreprise</option>
+            </select>
+            <p class="field-error" th:if="${#fields.hasErrors('companyId')}" th:errors="*{companyId}">Erreur</p>
+        </div>
+
+        <div class="field" th:classappend="${#fields.hasErrors('contactId')} ? 'has-error'">
+            <label for="contactId">Contact</label>
+            <select th:field="*{contactId}"
+                    th:attr="aria-invalid=${#fields.hasErrors('contactId')} ? 'true' : null">
+                <option value="">— Aucun —</option>
+                <option th:each="ct : ${contacts}" th:value="${ct.id}" th:text="${ct.fullName}">Contact</option>
+            </select>
+            <p class="field-error" th:if="${#fields.hasErrors('contactId')}" th:errors="*{contactId}">Erreur</p>
+        </div>
+
+        <div class="field" th:classappend="${#fields.hasErrors('position')} ? 'has-error'">
+            <label for="position">Poste <span class="required" aria-hidden="true">*</span></label>
+            <input type="text" th:field="*{position}" maxlength="150" required
+                   th:attr="aria-invalid=${#fields.hasErrors('position')} ? 'true' : null">
+            <p class="field-error" th:if="${#fields.hasErrors('position')}" th:errors="*{position}">Erreur</p>
+        </div>
+
+        <div class="field" th:classappend="${#fields.hasErrors('type')} ? 'has-error'">
+            <label for="type">Type <span class="required" aria-hidden="true">*</span></label>
+            <select th:field="*{type}" required
+                    th:attr="aria-invalid=${#fields.hasErrors('type')} ? 'true' : null">
+                <option value="">— Choisir —</option>
+                <option th:each="t : ${types}" th:value="${t.code}" th:text="${t.label}">Type</option>
+            </select>
+            <p class="field-error" th:if="${#fields.hasErrors('type')}" th:errors="*{type}">Erreur</p>
+        </div>
+
+        <div class="field" th:classappend="${#fields.hasErrors('offerUrl')} ? 'has-error'">
+            <label for="offerUrl">Lien de l'offre</label>
+            <input type="url" th:field="*{offerUrl}" maxlength="500" placeholder="https://exemple.fr/offre"
+                   th:attr="aria-invalid=${#fields.hasErrors('offerUrl')} ? 'true' : null">
+            <p class="field-error" th:if="${#fields.hasErrors('offerUrl')}" th:errors="*{offerUrl}">Erreur</p>
+        </div>
+
+        <div class="field" th:classappend="${#fields.hasErrors('appliedOn')} ? 'has-error'">
+            <label for="appliedOn">Date de candidature</label>
+            <input type="date" th:field="*{appliedOn}"
+                   th:attr="aria-invalid=${#fields.hasErrors('appliedOn')} ? 'true' : null">
+            <p class="field-error" th:if="${#fields.hasErrors('appliedOn')}" th:errors="*{appliedOn}">Erreur</p>
+        </div>
+
+        <div class="field" th:classappend="${#fields.hasErrors('source')} ? 'has-error'">
+            <label for="source">Source <span class="required" aria-hidden="true">*</span></label>
+            <select th:field="*{source}" required
+                    th:attr="aria-invalid=${#fields.hasErrors('source')} ? 'true' : null">
+                <option value="">— Choisir —</option>
+                <option th:each="s : ${sources}" th:value="${s.code}" th:text="${s.label}">Source</option>
+            </select>
+            <p class="field-error" th:if="${#fields.hasErrors('source')}" th:errors="*{source}">Erreur</p>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit">Enregistrer</button>
+            <a th:href="${applicationId != null} ? @{/applications/{id}(id=${applicationId})} : @{/applications}">Annuler</a>
+        </div>
+    </form>
+</main>
+</body>
+</html>

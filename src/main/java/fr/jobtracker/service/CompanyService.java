@@ -2,12 +2,14 @@ package fr.jobtracker.service;
 
 import fr.jobtracker.domain.Company;
 import fr.jobtracker.domain.Contact;
+import fr.jobtracker.dto.ApplicationSummary;
 import fr.jobtracker.dto.CompanyDetail;
 import fr.jobtracker.dto.CompanyForm;
 import fr.jobtracker.dto.CompanySummary;
 import fr.jobtracker.dto.ContactForm;
 import fr.jobtracker.dto.ContactView;
 import fr.jobtracker.repository.CompanyRepository;
+import fr.jobtracker.repository.JobApplicationRepository;
 import fr.jobtracker.repository.CompanyRepository.CompanyRow;
 import java.text.Collator;
 import java.text.Normalizer;
@@ -27,10 +29,12 @@ public class CompanyService {
     private static final Pattern DIACRITICS = Pattern.compile("\\p{M}+");
 
     private final CompanyRepository companies;
+    private final JobApplicationRepository applications;
     private final Clock clock;
 
-    public CompanyService(CompanyRepository companies, Clock clock) {
+    public CompanyService(CompanyRepository companies, JobApplicationRepository applications, Clock clock) {
         this.companies = companies;
+        this.applications = applications;
         this.clock = clock;
     }
 
@@ -109,6 +113,7 @@ public class CompanyService {
                 .filter(c -> c.getId() == contactId)
                 .findFirst()
                 .orElseThrow(() -> new NotFoundException("Contact " + contactId + " not found in company " + companyId));
+        applications.detachContact(contact);
         company.removeContact(contact);
         companies.flush();
         return toDetail(company);
@@ -131,12 +136,20 @@ public class CompanyService {
     }
 
     private static CompanySummary toSummary(CompanyRow row) {
-        return new CompanySummary(row.getId(), row.getName(), row.getSector(), row.getCity(), row.getContactCount(), 0L);
+        return new CompanySummary(row.getId(), row.getName(), row.getSector(), row.getCity(), row.getContactCount(),
+                row.getApplicationCount());
     }
 
-    private static CompanyDetail toDetail(Company company) {
+    private CompanyDetail toDetail(Company company) {
         return new CompanyDetail(company.getId(), company.getName(), company.getWebsite(), company.getSector(),
-                company.getCity(), company.getNotes(), toViews(company.getContacts()), List.of());
+                company.getCity(), company.getNotes(), toViews(company.getContacts()), applicationsOf(company));
+    }
+
+    private List<ApplicationSummary> applicationsOf(Company company) {
+        return applications.findByCompanyId(company.getId()).stream()
+                .sorted(ApplicationService.DISPLAY_ORDER)
+                .map(ApplicationMapper::toSummary)
+                .toList();
     }
 
     private static List<ContactView> toViews(List<Contact> contacts) {

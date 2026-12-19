@@ -10,7 +10,7 @@ public record ContactForm(
         @Size(max = 100) String position,
         @Email @Size(max = 150) String email,
         @Size(max = 30) String phone,
-        @URL(regexp = "^https?://.*") @Size(max = 255) String linkedinUrl) {
+        @URL(regexp = "^https?://.*", message = "{contact.linkedinUrl.invalid}") @Size(max = 255) String linkedinUrl) {
 
     public static ContactForm empty() {
         return new ContactForm(null, null, null, null, null);

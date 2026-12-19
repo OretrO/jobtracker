@@ -39,6 +39,24 @@
     <section aria-labelledby="applications-title">
         <h2 id="applications-title">Candidatures</h2>
         <p class="empty-state" th:if="${#lists.isEmpty(company.applications)}">Aucune candidature pour l'instant.</p>
+        <table th:unless="${#lists.isEmpty(company.applications)}">
+            <thead>
+            <tr>
+                <th scope="col">Poste</th>
+                <th scope="col">Statut</th>
+                <th scope="col">Date</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="a : ${company.applications}">
+                <td><a th:href="@{/applications/{id}(id=${a.id})}" th:text="${a.position}">Poste</a></td>
+                <td><span class="badge badge-status" th:classappend="${'badge-status-' + #strings.toLowerCase(a.status.name())}"
+                          th:text="${a.statusLabel}">Statut</span></td>
+                <td th:text="${a.appliedOn != null} ? ${#temporals.format(a.appliedOn, 'dd/MM/yyyy')} : '—'">Date</td>
+            </tr>
+            </tbody>
+        </table>
+        <p><a class="button" th:href="@{/applications/new(companyId=${company.id})}">Nouvelle candidature</a></p>
     </section>
 </main>
 </body>

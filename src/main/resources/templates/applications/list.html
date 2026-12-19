@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout(~{::title}, ~{::main}, 'applications')}">
+<head>
+    <title>Candidatures — JobTracker</title>
+</head>
+<body>
+<main>
+    <div class="page-header">
+        <h1>Candidatures</h1>
+        <a class="button" th:href="@{/applications/new}">Nouvelle candidature</a>
+    </div>
+
+    <form class="search filter" th:action="@{/applications}" method="get">
+        <label for="status-filter">Filtrer par statut</label>
+        <select id="status-filter" name="status"
+                hx-get="/applications/rows" hx-target="#application-rows" hx-trigger="change">
+            <option value="">Tous les statuts</option>
+            <option th:each="s : ${statuses}" th:value="${s.code}" th:text="${s.label}"
+                    th:selected="${s.code == status}">Statut</option>
+        </select>
+        <noscript><button type="submit">Filtrer</button></noscript>
+    </form>
+
+    <table>
+        <caption class="muted" hidden>Liste des candidatures</caption>
+        <thead>
+        <tr>
+            <th scope="col">Entreprise</th>
+            <th scope="col">Poste</th>
+            <th scope="col">Type</th>
+            <th scope="col">Statut</th>
+            <th scope="col">Date</th>
+            <th scope="col">Source</th>
+        </tr>
+        </thead>
+        <tbody id="application-rows" th:insert="~{applications/fragments :: rows}">
+        </tbody>
+    </table>
+</main>
+</body>
+</html>

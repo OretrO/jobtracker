@@ -126,3 +126,21 @@ input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible
     .details dd { margin-bottom: .5rem; }
     th, td { padding: .5rem; }
 }
+
+/* Applications */
+input[type="date"] { font: inherit; width: 100%; padding: .45rem .6rem; border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); color: var(--color-text); }
+.field.has-error input[type="date"] { border-color: var(--color-danger); }
+.filter { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; max-width: none; }
+.filter select { width: auto; min-width: 12rem; }
+.badge-status { padding: .1rem .6rem; border: 1px solid transparent; white-space: nowrap; }
+.badge-status-a_postuler { background: #e5e7eb; color: #374151; }
+.badge-status-postulee { background: #dbeafe; color: #1e40af; }
+.badge-status-entretien { background: #ede9fe; color: #5b21b6; }
+.badge-status-offre { background: #fef3c7; color: #92400e; }
+.badge-status-acceptee { background: #dcfce7; color: #166534; }
+.badge-status-refusee { background: #fee2e2; color: #991b1b; }
+.badge-status-sans_reponse { background: #ffedd5; color: #9a3412; }
+.status-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; align-items: center; }
+#status-zone { margin: 1rem 0; }
+.status-current { display: flex; align-items: center; gap: .5rem; }
+.status-current .badge-status { font-size: 1rem; }

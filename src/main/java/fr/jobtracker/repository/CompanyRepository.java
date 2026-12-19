@@ -8,9 +8,10 @@ import org.springframework.data.jpa.repository.Query;
 public interface CompanyRepository extends JpaRepository<Company, Long> {
 
     @Query("""
-            select c.id as id, c.name as name, c.sector as sector, c.city as city, count(ct) as contactCount
-            from Company c left join c.contacts ct
-            group by c.id, c.name, c.sector, c.city
+            select c.id as id, c.name as name, c.sector as sector, c.city as city,
+                   (select count(ct) from Contact ct where ct.company = c) as contactCount,
+                   (select count(a) from JobApplication a where a.company = c) as applicationCount
+            from Company c
             """)
     List<CompanyRow> findAllRows();
 
@@ -24,5 +25,7 @@ public interface CompanyRepository extends JpaRepository<Company, Long> {
         String getCity();
 
         long getContactCount();
+
+        long getApplicationCount();
     }
 }

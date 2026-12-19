@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<table>
+    <tbody>
+    <th:block th:fragment="rows">
+        <tr th:if="${#lists.isEmpty(applications)}">
+            <td colspan="6" class="empty">Aucune candidature</td>
+        </tr>
+        <tr th:each="a : ${applications}">
+            <td><a th:href="@{/companies/{id}(id=${a.companyId})}" th:text="${a.companyName}">Entreprise</a></td>
+            <td><a th:href="@{/applications/{id}(id=${a.id})}" th:text="${a.position}">Poste</a></td>
+            <td th:text="${a.typeLabel}">Stage</td>
+            <td><span class="badge badge-status" th:classappend="${'badge-status-' + #strings.toLowerCase(a.status.name())}"
+                      th:text="${a.statusLabel}">Statut</span></td>
+            <td th:text="${a.appliedOn != null} ? ${#temporals.format(a.appliedOn, 'dd/MM/yyyy')} : '—'">Date</td>
+            <td th:text="${a.sourceLabel}">Source</td>
+        </tr>
+    </th:block>
+    </tbody>
+</table>
+
+<section id="status-zone" th:fragment="status" aria-label="Statut de la candidature">
+    <div class="status-current">
+        <span>Statut actuel :</span>
+        <span class="badge badge-status" th:classappend="${'badge-status-' + #strings.toLowerCase(jobApplication.status.name())}"
+              th:text="${jobApplication.statusLabel}">Statut</span>
+    </div>
+    <p class="alert alert-error" role="alert" th:if="${error != null}" th:text="${error}">Erreur</p>
+    <div class="status-actions" th:if="${!#lists.isEmpty(jobApplication.nextStatuses)}">
+        <span class="muted">Passer à :</span>
+        <button type="button" th:each="next : ${jobApplication.nextStatuses}" th:text="${next.label}"
+                th:attr="hx-post=@{/applications/{id}/status(id=${jobApplication.id})},hx-vals=|{&quot;status&quot;:&quot;${next.code}&quot;}|"
+                hx-target="#status-zone" hx-swap="outerHTML">Statut</button>
+    </div>
+    <p class="muted" th:if="${#lists.isEmpty(jobApplication.nextStatuses)}">Statut final.</p>
+</section>
+
+</body>
+</html>

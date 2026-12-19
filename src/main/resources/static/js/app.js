@@ -23,3 +23,20 @@ document.addEventListener("htmx:sendError", function () {
         flash.innerHTML = '<p class="alert alert-error" role="alert">Le serveur est injoignable. Vérifiez qu\'il est bien lancé.</p>';
     }
 });
+
+// Company select in the application form: build the contacts URL from the selected company.
+document.addEventListener("htmx:configRequest", function (event) {
+    var source = event.detail.elt;
+    if (!source || !source.hasAttribute("data-contacts-url")) {
+        return;
+    }
+    var target = document.getElementById("contactId");
+    if (!source.value) {
+        event.preventDefault();
+        if (target) {
+            target.innerHTML = '<option value="">— Aucun —</option>';
+        }
+        return;
+    }
+    event.detail.path = source.getAttribute("data-contacts-url").replace("{id}", encodeURIComponent(source.value));
+});
