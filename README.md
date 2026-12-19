@@ -122,26 +122,6 @@ src/main/resources
 └── static       CSS, htmx.min.js, app.js (copie du brouillon, messages d'erreur)
 ```
 
-Les routes, formats et fragments HTMX sont décrits dans
-[`docs/api-contract.md`](docs/api-contract.md).
-
-## Développement multi-agents
-
-Le projet a été développé avec Claude Code en mode multi-agents : un orchestrateur découpe
-chaque fonctionnalité et délègue à des agents spécialisés définis dans
-[`.claude/agents/`](.claude/agents/) — `backend-dev`, `frontend-dev`, `qa-checker`, `reviewer`,
-`devops`.
-
-- **Le contrat d'abord** : `docs/api-contract.md` (routes, formats, fragments, critères
-  d'acceptation) est validé avant tout code, puis seul l'orchestrateur le modifie, avec accord.
-- **Zones séparées** : chaque fichier appartient à un seul agent à la fois (backend =
-  `src/main/java`, frontend = `templates` et `static`, devops = fichiers de conteneur), ce qui
-  permet de faire travailler back et front en parallèle.
-- **Cycle par fonctionnalité** : implémentation → vérification des critères par `qa-checker`
-  → relecture du diff par `reviewer` → corrections renvoyées à l'agent concerné → commit.
-- **Preuves exigées** : un rapport d'agent n'est accepté qu'avec les sorties des commandes
-  (build, tests, requêtes `curl`), complétées par un test manuel dans le navigateur.
-
 ## Limites connues
 
 - **Pas d'authentification ni de protection CSRF** : l'application est prévue pour tourner en
