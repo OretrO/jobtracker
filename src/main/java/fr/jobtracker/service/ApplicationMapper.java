@@ -1,10 +1,12 @@
 package fr.jobtracker.service;
 
+import fr.jobtracker.domain.ApplicationEvent;
 import fr.jobtracker.domain.Contact;
 import fr.jobtracker.domain.JobApplication;
 import fr.jobtracker.dto.ApplicationDetail;
 import fr.jobtracker.dto.ApplicationForm;
 import fr.jobtracker.dto.ApplicationSummary;
+import fr.jobtracker.dto.EventView;
 import fr.jobtracker.dto.Option;
 
 final class ApplicationMapper {
@@ -32,5 +34,11 @@ final class ApplicationMapper {
     static ApplicationForm toForm(JobApplication a) {
         return new ApplicationForm(a.getCompany().getId(), a.getContact() == null ? null : a.getContact().getId(),
                 a.getPosition(), a.getType(), a.getOfferUrl(), a.getAppliedOn(), a.getSource());
+    }
+
+    static EventView toEventView(ApplicationEvent e) {
+        return new EventView(e.getId(), e.getType(), e.getType().label(), e.getOccurredAt(), e.getContent(),
+                e.getFromStatus() == null ? null : e.getFromStatus().label(),
+                e.getToStatus() == null ? null : e.getToStatus().label());
     }
 }

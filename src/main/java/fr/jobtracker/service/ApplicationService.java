@@ -1,20 +1,26 @@
 package fr.jobtracker.service;
 
+import fr.jobtracker.domain.ApplicationEvent;
 import fr.jobtracker.domain.ApplicationStatus;
 import fr.jobtracker.domain.Company;
 import fr.jobtracker.domain.Contact;
+import fr.jobtracker.domain.EventType;
 import fr.jobtracker.domain.JobApplication;
 import fr.jobtracker.dto.ApplicationDetail;
 import fr.jobtracker.dto.ApplicationForm;
 import fr.jobtracker.dto.ApplicationSummary;
 import fr.jobtracker.dto.ContactView;
+import fr.jobtracker.dto.EventForm;
+import fr.jobtracker.dto.EventView;
 import fr.jobtracker.dto.Option;
+import fr.jobtracker.repository.ApplicationEventRepository;
 import fr.jobtracker.repository.CompanyRepository;
 import fr.jobtracker.repository.JobApplicationRepository;
 import java.text.Collator;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -31,11 +37,14 @@ public class ApplicationService {
             .thenComparing(JobApplication::getId, Comparator.reverseOrder());
 
     private final JobApplicationRepository applications;
+    private final ApplicationEventRepository events;
     private final CompanyRepository companies;
     private final Clock clock;
 
-    public ApplicationService(JobApplicationRepository applications, CompanyRepository companies, Clock clock) {
+    public ApplicationService(JobApplicationRepository applications, ApplicationEventRepository events,
+                              CompanyRepository companies, Clock clock) {
         this.applications = applications;
+        this.events = events;
         this.companies = companies;
         this.clock = clock;
     }
@@ -104,10 +113,33 @@ public class ApplicationService {
             throw new BusinessRuleException("Transition impossible : « %s » → « %s ».".formatted(current.label(), target.label()));
         }
         application.setStatus(target);
+        application.setFollowUpDue(false);
+        events.save(ApplicationEvent.statusChange(application, current, target, LocalDateTime.now(clock)));
         if (target == ApplicationStatus.POSTULEE && application.getAppliedOn() == null) {
             application.setAppliedOn(LocalDate.now(clock));
         }
         return ApplicationMapper.toDetail(application);
+    }
+
+    public List<EventView> timeline(long id) {
+        ensureExists(id);
+        return events.findByApplicationIdOrderByOccurredAtDescIdDesc(id).stream()
+                .map(ApplicationMapper::toEventView)
+                .toList();
+    }
+
+    public EventForm newEventForm() {
+        return new EventForm(null, LocalDateTime.now(clock).truncatedTo(ChronoUnit.MINUTES), null);
+    }
+
+    @Transactional
+    public void addEvent(long id, EventForm form) {
+        JobApplication application = find(id);
+        if (form.type() == EventType.CHANGEMENT_STATUT) {
+            throw new FieldRuleException("type", "Ce type d'événement est créé automatiquement.");
+        }
+        events.save(new ApplicationEvent(application, form.type(), form.occurredAt(), form.content()));
+        application.setFollowUpDue(false);
     }
 
     private Company findCompany(ApplicationForm form) {

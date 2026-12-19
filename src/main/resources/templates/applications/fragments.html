@@ -37,5 +37,84 @@
     <p class="muted" th:if="${#lists.isEmpty(jobApplication.nextStatuses)}">Statut final.</p>
 </section>
 
+<section id="application-info" th:fragment="info" class="card" aria-label="Informations"
+         th:attr="hx-get=@{/applications/{id}/info(id=${jobApplication.id})}"
+         hx-trigger="timeline-changed from:body" hx-swap="outerHTML">
+    <dl class="details">
+        <dt>Entreprise</dt>
+        <dd><a th:href="@{/companies/{id}(id=${jobApplication.companyId})}" th:text="${jobApplication.companyName}">Entreprise</a></dd>
+        <dt>Contact</dt>
+        <dd>
+            <th:block th:if="${jobApplication.contactName != null}">
+                <span th:text="${jobApplication.contactName}">Contact</span>
+                <a th:if="${jobApplication.contactEmail != null}" th:href="'mailto:' + ${jobApplication.contactEmail}"
+                   th:text="|(${jobApplication.contactEmail})|">email</a>
+            </th:block>
+            <span th:unless="${jobApplication.contactName != null}" class="muted">Aucun contact</span>
+        </dd>
+        <dt>Type</dt>
+        <dd th:text="${jobApplication.typeLabel}">Stage</dd>
+        <dt>Source</dt>
+        <dd th:text="${jobApplication.sourceLabel}">Source</dd>
+        <dt>Date de candidature</dt>
+        <dd th:text="${jobApplication.appliedOn != null} ? ${#temporals.format(jobApplication.appliedOn, 'dd/MM/yyyy')} : 'Non renseignée'"
+            th:classappend="${jobApplication.appliedOn == null} ? 'muted'">—</dd>
+        <dt>Offre</dt>
+        <dd>
+            <a th:if="${jobApplication.offerUrl != null}" th:href="${jobApplication.offerUrl}"
+               target="_blank" rel="noopener noreferrer">Voir l'offre</a>
+            <span th:unless="${jobApplication.offerUrl != null}" class="muted">Aucun lien</span>
+        </dd>
+    </dl>
+</section>
+
+<section id="timeline" th:fragment="timeline" aria-labelledby="history-title"
+         th:attr="hx-get=@{/applications/{id}/timeline(id=${jobApplication.id})}"
+         hx-trigger="timeline-changed from:body" hx-swap="outerHTML">
+    <h2 id="history-title">Historique</h2>
+
+    <form class="card event-form" th:object="${eventForm}" method="post"
+          th:action="@{/applications/{id}/events(id=${jobApplication.id})}"
+          th:attr="hx-post=@{/applications/{id}/events(id=${jobApplication.id})}"
+          hx-target="#timeline" hx-swap="outerHTML">
+        <div class="field" th:classappend="${#fields.hasErrors('type')} ? 'has-error'">
+            <label for="event-type">Type</label>
+            <select id="event-type" name="type" required
+                    th:attr="aria-invalid=${#fields.hasErrors('type')} ? 'true' : null">
+                <option value="">— Choisir —</option>
+                <option th:each="t : ${eventTypes}" th:value="${t.code}" th:text="${t.label}"
+                        th:selected="${eventForm.type != null and eventForm.type.name() == t.code}">Type</option>
+            </select>
+            <p class="field-error" th:if="${#fields.hasErrors('type')}" th:errors="*{type}">Erreur</p>
+        </div>
+        <div class="field" th:classappend="${#fields.hasErrors('occurredAt')} ? 'has-error'">
+            <label for="event-occurred-at">Date et heure</label>
+            <input id="event-occurred-at" type="datetime-local" name="occurredAt" required
+                   th:value="${eventForm.occurredAt != null} ? ${#temporals.format(eventForm.occurredAt, 'yyyy-MM-dd''T''HH:mm')}"
+                   th:attr="aria-invalid=${#fields.hasErrors('occurredAt')} ? 'true' : null">
+            <p class="field-error" th:if="${#fields.hasErrors('occurredAt')}" th:errors="*{occurredAt}">Erreur</p>
+        </div>
+        <div class="field" th:classappend="${#fields.hasErrors('content')} ? 'has-error'">
+            <label for="event-content">Contenu</label>
+            <textarea id="event-content" name="content" rows="3" maxlength="2000" required
+                      th:text="${eventForm.content}"
+                      th:attr="aria-invalid=${#fields.hasErrors('content')} ? 'true' : null"></textarea>
+            <p class="field-error" th:if="${#fields.hasErrors('content')}" th:errors="*{content}">Erreur</p>
+        </div>
+        <button type="submit">Ajouter l'échange</button>
+    </form>
+
+    <p class="empty-state" th:if="${#lists.isEmpty(events)}">Aucun échange pour l'instant.</p>
+    <ol class="timeline" th:unless="${#lists.isEmpty(events)}">
+        <li th:each="e : ${events}" th:classappend="${e.type.name() == 'CHANGEMENT_STATUT'} ? 'timeline-status'">
+            <div class="timeline-meta">
+                <time th:text="${#temporals.format(e.occurredAt, 'dd/MM/yyyy HH:mm')}">01/01/2026 10:00</time>
+                <span class="badge badge-event" th:text="${e.typeLabel}">Type</span>
+            </div>
+            <p class="timeline-content" th:text="${e.content}">Contenu</p>
+        </li>
+    </ol>
+</section>
+
 </body>
 </html>

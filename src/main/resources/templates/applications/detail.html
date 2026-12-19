@@ -13,42 +13,11 @@
         <a class="button button-secondary" th:href="@{/applications/{id}/edit(id=${jobApplication.id})}">Modifier</a>
     </div>
 
-    <section class="card" aria-labelledby="application-info-title">
-        <h2 id="application-info-title" hidden>Informations</h2>
-        <dl class="details">
-            <dt>Entreprise</dt>
-            <dd><a th:href="@{/companies/{id}(id=${jobApplication.companyId})}" th:text="${jobApplication.companyName}">Entreprise</a></dd>
-            <dt>Contact</dt>
-            <dd>
-                <th:block th:if="${jobApplication.contactName != null}">
-                    <span th:text="${jobApplication.contactName}">Contact</span>
-                    <a th:if="${jobApplication.contactEmail != null}" th:href="'mailto:' + ${jobApplication.contactEmail}"
-                       th:text="|(${jobApplication.contactEmail})|">email</a>
-                </th:block>
-                <span th:unless="${jobApplication.contactName != null}" class="muted">Aucun contact</span>
-            </dd>
-            <dt>Type</dt>
-            <dd th:text="${jobApplication.typeLabel}">Stage</dd>
-            <dt>Source</dt>
-            <dd th:text="${jobApplication.sourceLabel}">Source</dd>
-            <dt>Date de candidature</dt>
-            <dd th:text="${jobApplication.appliedOn != null} ? ${#temporals.format(jobApplication.appliedOn, 'dd/MM/yyyy')} : 'Non renseignée'"
-                th:classappend="${jobApplication.appliedOn == null} ? 'muted'">—</dd>
-            <dt>Offre</dt>
-            <dd>
-                <a th:if="${jobApplication.offerUrl != null}" th:href="${jobApplication.offerUrl}"
-                   target="_blank" rel="noopener noreferrer">Voir l'offre</a>
-                <span th:unless="${jobApplication.offerUrl != null}" class="muted">Aucun lien</span>
-            </dd>
-        </dl>
-    </section>
+    <section th:replace="~{applications/fragments :: info}"></section>
 
     <section th:replace="~{applications/fragments :: status}"></section>
 
-    <section aria-labelledby="history-title">
-        <h2 id="history-title">Historique</h2>
-        <p class="empty-state">Aucun échange pour l'instant.</p>
-    </section>
+    <section th:replace="~{applications/fragments :: timeline}"></section>
 </main>
 </body>
 </html>

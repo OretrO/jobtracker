@@ -9,6 +9,10 @@
     --color-danger: #b42318;
     --color-danger-bg: #fdecea;
     --color-alert: #c2410c;
+    --color-event-bg: #e0f2fe;
+    --color-event-text: #075985;
+    --color-neutral-bg: #e5e7eb;
+    --color-neutral-text: #374151;
     --radius: 6px;
     --space: 1rem;
     --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -144,3 +148,17 @@ input[type="date"] { font: inherit; width: 100%; padding: .45rem .6rem; border: 
 #status-zone { margin: 1rem 0; }
 .status-current { display: flex; align-items: center; gap: .5rem; }
 .status-current .badge-status { font-size: 1rem; }
+
+/* Timeline (F3) */
+.event-form { display: grid; gap: .75rem; margin-bottom: var(--space); }
+.event-form textarea { width: 100%; }
+.timeline { list-style: none; margin: 0; padding: 0 0 0 1rem; border-left: 2px solid var(--color-border); }
+.timeline li { position: relative; margin: 0 0 var(--space); padding: .5rem .75rem; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); }
+.timeline li::before { content: ""; position: absolute; left: calc(-1rem - 6px); top: .9rem; width: 10px; height: 10px; border-radius: 50%; background: var(--color-primary); }
+.timeline-meta { display: flex; gap: .6rem; align-items: center; color: var(--color-muted); font-size: .9rem; }
+.timeline-content { margin: .25rem 0 0; white-space: pre-line; overflow-wrap: anywhere; }
+.badge-event { padding: .1rem .6rem; background: var(--color-event-bg); color: var(--color-event-text); white-space: nowrap; }
+.timeline-status { background: var(--color-bg); border-style: dashed; }
+.timeline-status::before { background: var(--color-muted); }
+.timeline-status .badge-event { background: var(--color-neutral-bg); color: var(--color-neutral-text); }
+.timeline-status .timeline-content { font-style: italic; color: var(--color-muted); }

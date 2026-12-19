@@ -9,10 +9,5 @@ import org.springframework.format.annotation.DateTimeFormat;
 
 public record EventForm(
         @NotNull EventType type,
-        @NotNull @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime occurredAt,
-        @NotBlank @Size(max = 2000) String content) {
-
-    public static EventForm empty() {
-        return new EventForm(null, null, null);
-    }
-}
+        @NotNull @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm") LocalDateTime occurredAt,
+        @NotBlank @Size(max = 2000) String content) {}

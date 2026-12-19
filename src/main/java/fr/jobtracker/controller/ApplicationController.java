@@ -14,7 +14,6 @@ import fr.jobtracker.service.FieldRuleException;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import java.util.Arrays;
-import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -34,6 +33,7 @@ public class ApplicationController {
 
     private static final String FORM_VIEW = "applications/form";
     private static final String STATUS_FRAGMENT = "applications/fragments :: status";
+    private static final String TIMELINE_FRAGMENT = "applications/fragments :: timeline";
     private static final String INVALID_STATUS_MESSAGE = "Statut invalide.";
 
     private final ApplicationService applicationService;
@@ -79,12 +79,39 @@ public class ApplicationController {
     @GetMapping("/{id}")
     public String detail(@PathVariable long id, Model model) {
         model.addAttribute("jobApplication", applicationService.getDetail(id));
-        model.addAttribute("events", List.of());
-        model.addAttribute("eventForm", EventForm.empty());
-        model.addAttribute("eventTypes", Option.of(Arrays.stream(EventType.values())
-                .filter(type -> type != EventType.CHANGEMENT_STATUT)
-                .toList()));
+        addTimeline(id, applicationService.newEventForm(), model);
         return "applications/detail";
+    }
+
+    @GetMapping("/{id}/timeline")
+    public String timeline(@PathVariable long id, Model model) {
+        model.addAttribute("jobApplication", applicationService.getDetail(id));
+        addTimeline(id, applicationService.newEventForm(), model);
+        return TIMELINE_FRAGMENT;
+    }
+
+    @GetMapping("/{id}/info")
+    public String info(@PathVariable long id, Model model) {
+        model.addAttribute("jobApplication", applicationService.getDetail(id));
+        return "applications/fragments :: info";
+    }
+
+    @PostMapping("/{id}/events")
+    public ModelAndView addEvent(@PathVariable long id, @Valid @ModelAttribute("eventForm") EventForm form,
+                                 BindingResult result, Model model) {
+        applicationService.ensureExists(id);
+        if (!result.hasErrors()) {
+            try {
+                applicationService.addEvent(id, form);
+                form = applicationService.newEventForm();
+            } catch (FieldRuleException e) {
+                result.rejectValue(e.field(), "business", e.getMessage());
+            }
+        }
+        model.addAttribute("jobApplication", applicationService.getDetail(id));
+        addTimeline(id, form, model);
+        return new ModelAndView(TIMELINE_FRAGMENT,
+                result.hasErrors() ? HttpStatus.UNPROCESSABLE_ENTITY : HttpStatus.OK);
     }
 
     @GetMapping("/{id}/edit")
@@ -132,6 +159,14 @@ public class ApplicationController {
         model.addAttribute("jobApplication", applicationService.getDetail(id));
         model.addAttribute("error", message);
         return new ModelAndView(STATUS_FRAGMENT, HttpStatus.UNPROCESSABLE_ENTITY);
+    }
+
+    private void addTimeline(long id, EventForm form, Model model) {
+        model.addAttribute("events", applicationService.timeline(id));
+        model.addAttribute("eventForm", form);
+        model.addAttribute("eventTypes", Option.of(Arrays.stream(EventType.values())
+                .filter(type -> type != EventType.CHANGEMENT_STATUT)
+                .toList()));
     }
 
     private void addRows(String status, Model model) {
