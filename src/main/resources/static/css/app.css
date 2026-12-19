@@ -169,3 +169,11 @@ input[type="date"] { font: inherit; width: 100%; padding: .45rem .6rem; border: 
 .draft-zone:not(:empty) { margin-top: var(--space); }
 .draft textarea { width: 100%; font-family: var(--font); }
 .badge-followup { background: var(--color-alert); color: var(--color-surface); padding: .1rem .6rem; }
+
+.key-figures { display: flex; flex-wrap: wrap; gap: var(--space); margin: var(--space) 0; }
+.key-figure { flex: 1 1 10rem; padding: var(--space); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); }
+.key-figure dt { color: var(--color-muted); font-size: .9rem; }
+.key-figure dd { margin: 0; font-size: 1.8rem; font-weight: 600; }
+.stats-table .bar-cell { width: 50%; }
+.stats-table .bar { display: block; height: .9rem; background: var(--color-primary); border-radius: var(--radius); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
