@@ -1,0 +1,10 @@
+build/
+.gradle/
+data/
+.git/
+.idea/
+*.iml
+.claude/
+docs/
+**/*.db
+.env

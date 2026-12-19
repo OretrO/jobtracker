@@ -1,0 +1,16 @@
+services:
+  jobtracker:
+    build:
+      context: .
+      dockerfile: Containerfile
+    image: localhost/jobtracker:latest
+    ports:
+      - "8081:8081"
+    environment:
+      JOBTRACKER_DB_PATH: /data/jobtracker.db
+    volumes:
+      - jobtracker-data:/data
+    restart: unless-stopped
+
+volumes:
+  jobtracker-data:
