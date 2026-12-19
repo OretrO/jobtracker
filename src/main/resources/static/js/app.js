@@ -40,3 +40,83 @@ document.addEventListener("htmx:configRequest", function (event) {
     }
     event.detail.path = source.getAttribute("data-contacts-url").replace("{id}", encodeURIComponent(source.value));
 });
+
+// Draft "Copy" buttons: delegated because the draft fragment is loaded by htmx.
+document.addEventListener("click", function (event) {
+    var button = event.target.closest ? event.target.closest("[data-copy-target]") : null;
+    if (!button) {
+        return;
+    }
+    var draft = button.closest(".draft");
+    if (!draft) {
+        return;
+    }
+    var source = button.getAttribute("data-copy-target") === "subject"
+        ? draft.querySelector(".draft-subject")
+        : draft.querySelector(".draft-body");
+    var text = source ? (source.tagName === "TEXTAREA" ? source.value : source.textContent) : "";
+    var feedback = draft.querySelector(".copy-feedback");
+    var original = button.textContent;
+
+    function done(message) {
+        if (feedback) {
+            feedback.textContent = message;
+        }
+        button.textContent = message;
+        setTimeout(function () {
+            button.textContent = original;
+            if (feedback) {
+                feedback.textContent = "";
+            }
+        }, 1500);
+    }
+
+    // Clipboard API unavailable or refused: select the text so the user can press Ctrl+C.
+    function selectForManualCopy() {
+        if (source) {
+            selectElementText(source);
+        }
+        done("Sélectionné : Ctrl+C");
+    }
+
+    if (!navigator.clipboard) {
+        selectForManualCopy();
+        return;
+    }
+    navigator.clipboard.writeText(text).then(
+        function () { done("Copié !"); },
+        selectForManualCopy
+    );
+});
+
+function selectElementText(element) {
+    if (element.tagName === "TEXTAREA") {
+        element.focus();
+        element.select();
+        return;
+    }
+    var range = document.createRange();
+    range.selectNodeContents(element);
+    var selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+}
+
+// Follow-up list: once the last row is removed by "Marquer comme relancée", show the empty message.
+// Watched on the tbody itself because htmx events fired from a removed row may not reach document.
+document.addEventListener("DOMContentLoaded", function () {
+    var table = document.getElementById("follow-ups-table");
+    var empty = document.getElementById("follow-ups-empty");
+    if (!table || !empty) {
+        return;
+    }
+    var tbody = table.querySelector("tbody");
+
+    function refreshEmptyState() {
+        var hasRows = tbody.querySelector('tr[id^="follow-up-"]') !== null;
+        table.hidden = !hasRows;
+        empty.hidden = hasRows;
+    }
+
+    new MutationObserver(refreshEmptyState).observe(tbody, { childList: true });
+});

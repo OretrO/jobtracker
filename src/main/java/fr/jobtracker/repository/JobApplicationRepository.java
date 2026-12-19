@@ -20,6 +20,11 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
     @Query("select a from JobApplication a join fetch a.company where a.company.id = :companyId")
     List<JobApplication> findByCompanyId(@Param("companyId") long companyId);
 
+    @Query("select a from JobApplication a join fetch a.company left join fetch a.contact where a.followUpDue = true")
+    List<JobApplication> findFollowUpDue();
+
+    long countByFollowUpDueTrue();
+
     @Modifying(flushAutomatically = true)
     @Query("update JobApplication a set a.contact = null where a.contact = :contact")
     void detachContact(@Param("contact") Contact contact);

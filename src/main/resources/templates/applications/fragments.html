@@ -10,7 +10,8 @@
         </tr>
         <tr th:each="a : ${applications}">
             <td><a th:href="@{/companies/{id}(id=${a.companyId})}" th:text="${a.companyName}">Entreprise</a></td>
-            <td><a th:href="@{/applications/{id}(id=${a.id})}" th:text="${a.position}">Poste</a></td>
+            <td><a th:href="@{/applications/{id}(id=${a.id})}" th:text="${a.position}">Poste</a>
+                <span class="badge badge-followup" th:if="${a.followUpDue}">À relancer</span></td>
             <td th:text="${a.typeLabel}">Stage</td>
             <td><span class="badge badge-status" th:classappend="${'badge-status-' + #strings.toLowerCase(a.status.name())}"
                       th:text="${a.statusLabel}">Statut</span></td>

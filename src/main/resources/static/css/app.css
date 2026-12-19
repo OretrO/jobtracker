@@ -162,3 +162,10 @@ input[type="date"] { font: inherit; width: 100%; padding: .45rem .6rem; border: 
 .timeline-status::before { background: var(--color-muted); }
 .timeline-status .badge-event { background: var(--color-neutral-bg); color: var(--color-neutral-text); }
 .timeline-status .timeline-content { font-style: italic; color: var(--color-muted); }
+
+/* Follow-ups */
+.follow-up-actions { min-width: 16rem; }
+.row-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.draft-zone:not(:empty) { margin-top: var(--space); }
+.draft textarea { width: 100%; font-family: var(--font); }
+.badge-followup { background: var(--color-alert); color: var(--color-surface); padding: .1rem .6rem; }
