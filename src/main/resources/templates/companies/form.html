@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout(~{::title}, ~{::main}, 'companies')}">
+<head>
+    <title th:text="${companyId != null} ? 'Modifier l\'entreprise — JobTracker' : 'Nouvelle entreprise — JobTracker'">Entreprise — JobTracker</title>
+</head>
+<body>
+<main>
+    <h1 th:text="${companyId != null} ? 'Modifier l\'entreprise' : 'Nouvelle entreprise'">Nouvelle entreprise</h1>
+
+    <form class="stacked card" method="post" novalidate th:object="${form}"
+          th:action="${companyId != null} ? @{/companies/{id}(id=${companyId})} : @{/companies}">
+
+        <p class="alert alert-error" role="alert" th:if="${#fields.hasAnyErrors()}">
+            Le formulaire contient des erreurs. Corrigez les champs indiqués.
+        </p>
+
+        <div class="field" th:classappend="${#fields.hasErrors('name')} ? 'has-error'">
+            <label for="name">Nom <span class="required" aria-hidden="true">*</span></label>
+            <input type="text" th:field="*{name}" maxlength="100" required
+                   th:attr="aria-invalid=${#fields.hasErrors('name')} ? 'true' : null">
+            <p class="field-error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}">Erreur</p>
+        </div>
+
+        <div class="field" th:classappend="${#fields.hasErrors('website')} ? 'has-error'">
+            <label for="website">Site web</label>
+            <input type="url" th:field="*{website}" maxlength="255" placeholder="https://exemple.fr"
+                   th:attr="aria-invalid=${#fields.hasErrors('website')} ? 'true' : null">
+            <p class="field-error" th:if="${#fields.hasErrors('website')}" th:errors="*{website}">Erreur</p>
+        </div>
+
+        <div class="field" th:classappend="${#fields.hasErrors('sector')} ? 'has-error'">
+            <label for="sector">Secteur</label>
+            <input type="text" th:field="*{sector}" maxlength="100"
+                   th:attr="aria-invalid=${#fields.hasErrors('sector')} ? 'true' : null">
+            <p class="field-error" th:if="${#fields.hasErrors('sector')}" th:errors="*{sector}">Erreur</p>
+        </div>
+
+        <div class="field" th:classappend="${#fields.hasErrors('city')} ? 'has-error'">
+            <label for="city">Ville</label>
+            <input type="text" th:field="*{city}" maxlength="100"
+                   th:attr="aria-invalid=${#fields.hasErrors('city')} ? 'true' : null">
+            <p class="field-error" th:if="${#fields.hasErrors('city')}" th:errors="*{city}">Erreur</p>
+        </div>
+
+        <div class="field" th:classappend="${#fields.hasErrors('notes')} ? 'has-error'">
+            <label for="notes">Notes</label>
+            <textarea th:field="*{notes}" maxlength="2000" rows="5"
+                      th:attr="aria-invalid=${#fields.hasErrors('notes')} ? 'true' : null"></textarea>
+            <p class="field-error" th:if="${#fields.hasErrors('notes')}" th:errors="*{notes}">Erreur</p>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit">Enregistrer</button>
+            <a th:href="${companyId != null} ? @{/companies/{id}(id=${companyId})} : @{/companies}">Annuler</a>
+        </div>
+    </form>
+</main>
+</body>
+</html>

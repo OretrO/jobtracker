@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout(~{::title}, ~{::main}, null)}">
+<head>
+    <title>Page introuvable — JobTracker</title>
+</head>
+<body>
+<main>
+    <h1>Page introuvable</h1>
+    <p class="alert alert-error" role="alert"
+       th:text="${message != null} ? ${message} : 'La page demandée est introuvable.'">La page demandée est introuvable.</p>
+    <p><a class="button button-secondary" th:href="@{/companies}">Retour aux entreprises</a></p>
+</main>
+</body>
+</html>

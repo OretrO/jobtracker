@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<table>
+    <tbody>
+    <th:block th:fragment="rows">
+        <tr th:if="${#lists.isEmpty(companies)}">
+            <td colspan="5" class="empty"
+                th:text="${q != null and !#strings.isEmpty(q)} ? |Aucune entreprise ne correspond à « ${q} ».| : 'Aucune entreprise pour l\'instant.'">
+                Aucune entreprise
+            </td>
+        </tr>
+        <tr th:each="c : ${companies}">
+            <td><a th:href="@{/companies/{id}(id=${c.id})}" th:text="${c.name}">Nom</a></td>
+            <td th:text="${c.sector != null} ? ${c.sector} : '—'">Secteur</td>
+            <td th:text="${c.city != null} ? ${c.city} : '—'">Ville</td>
+            <td class="num" th:text="${c.contactCount}">0</td>
+            <td class="num" th:text="${c.applicationCount}">0</td>
+        </tr>
+    </th:block>
+    </tbody>
+</table>
+
+<section id="contacts" th:fragment="contacts" aria-labelledby="contacts-title">
+    <h2 id="contacts-title">Contacts</h2>
+
+    <p class="empty-state" th:if="${#lists.isEmpty(company.contacts)}">Aucun contact.</p>
+
+    <ul class="contact-list" th:unless="${#lists.isEmpty(company.contacts)}">
+        <li class="card contact" th:each="ct : ${company.contacts}">
+            <div>
+                <div class="contact-name" th:text="${ct.fullName}">Nom du contact</div>
+                <div class="muted" th:if="${ct.position != null}" th:text="${ct.position}">Poste</div>
+                <ul class="contact-meta">
+                    <li th:if="${ct.email != null}"><a th:href="'mailto:' + ${ct.email}" th:text="${ct.email}">email</a></li>
+                    <li th:if="${ct.phone != null}"><a th:href="'tel:' + ${ct.phone}" th:text="${ct.phone}">téléphone</a></li>
+                    <li th:if="${ct.linkedinUrl != null}"><a th:href="${ct.linkedinUrl}" target="_blank" rel="noopener noreferrer">Profil LinkedIn</a></li>
+                </ul>
+            </div>
+            <button type="button" class="button-danger"
+                    th:attr="hx-delete=@{/companies/{id}/contacts/{cid}(id=${company.id},cid=${ct.id})},
+                             hx-confirm=|Supprimer le contact « ${ct.fullName} » ?|,
+                             aria-label=|Supprimer ${ct.fullName}|"
+                    hx-target="#contacts" hx-swap="outerHTML">Supprimer</button>
+        </li>
+    </ul>
+
+    <h3>Ajouter un contact</h3>
+    <form class="card contact-form" novalidate th:object="${contactForm}"
+          th:action="@{/companies/{id}/contacts(id=${company.id})}" method="post"
+          th:attr="hx-post=@{/companies/{id}/contacts(id=${company.id})}"
+          hx-target="#contacts" hx-swap="outerHTML">
+
+        <div class="field" th:classappend="${#fields.hasErrors('fullName')} ? 'has-error'">
+            <label for="fullName">Nom complet <span class="required" aria-hidden="true">*</span></label>
+            <input type="text" th:field="*{fullName}" maxlength="100" required>
+            <p class="field-error" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}">Erreur</p>
+        </div>
+
+        <div class="field" th:classappend="${#fields.hasErrors('position')} ? 'has-error'">
+            <label for="position">Poste</label>
+            <input type="text" th:field="*{position}" maxlength="100">
+            <p class="field-error" th:if="${#fields.hasErrors('position')}" th:errors="*{position}">Erreur</p>
+        </div>
+
+        <div class="field" th:classappend="${#fields.hasErrors('email')} ? 'has-error'">
+            <label for="email">Email</label>
+            <input type="email" th:field="*{email}" maxlength="150">
+            <p class="field-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}">Erreur</p>
+        </div>
+
+        <div class="field" th:classappend="${#fields.hasErrors('phone')} ? 'has-error'">
+            <label for="phone">Téléphone</label>
+            <input type="tel" th:field="*{phone}" maxlength="30">
+            <p class="field-error" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}">Erreur</p>
+        </div>
+
+        <div class="field" th:classappend="${#fields.hasErrors('linkedinUrl')} ? 'has-error'">
+            <label for="linkedinUrl">Profil LinkedIn</label>
+            <input type="url" th:field="*{linkedinUrl}" maxlength="255" placeholder="https://www.linkedin.com/in/…">
+            <p class="field-error" th:if="${#fields.hasErrors('linkedinUrl')}" th:errors="*{linkedinUrl}">Erreur</p>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit">Ajouter le contact</button>
+        </div>
+    </form>
+</section>
+
+<select>
+    <th:block th:fragment="contact-options">
+        <option value="">— Aucun —</option>
+        <option th:each="ct : ${contacts}" th:value="${ct.id}" th:text="${ct.fullName}">Contact</option>
+    </th:block>
+</select>
+
+</body>
+</html>
