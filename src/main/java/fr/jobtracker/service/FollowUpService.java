@@ -101,7 +101,8 @@ public class FollowUpService {
     @Transactional
     public void markDone(long applicationId) {
         JobApplication application = find(applicationId);
-        events.save(new ApplicationEvent(application, EventType.EMAIL, LocalDateTime.now(clock), DONE_CONTENT));
+        events.save(new ApplicationEvent(application, EventType.EMAIL,
+                LocalDateTime.now(clock).truncatedTo(ChronoUnit.MINUTES), DONE_CONTENT));
         application.setFollowUpDue(false);
     }
 

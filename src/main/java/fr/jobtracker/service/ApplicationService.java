@@ -19,6 +19,7 @@ import java.text.Collator;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -95,7 +96,8 @@ public class ApplicationService {
         }
         application.setStatus(target);
         application.setFollowUpDue(false);
-        events.save(ApplicationEvent.statusChange(application, current, target, LocalDateTime.now(clock)));
+        events.save(ApplicationEvent.statusChange(application, current, target,
+                LocalDateTime.now(clock).truncatedTo(ChronoUnit.MINUTES)));
         if (target == ApplicationStatus.POSTULEE && application.getAppliedOn() == null) {
             application.setAppliedOn(LocalDate.now(clock));
         }
