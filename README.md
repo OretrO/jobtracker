@@ -36,19 +36,30 @@ Projet personnel, pensé pour un usage local : une seule personne, pas de compte
 
 ### En local
 
-Prérequis : un JDK 21 (le wrapper Gradle télécharge le reste).
+Prérequis : un JDK 21 et Node.js 22.12 ou plus récent (le wrapper Gradle télécharge le reste).
 
 ```bash
 ./gradlew bootRun
 ```
 
-L'application répond sur <http://localhost:8081>. La base est créée dans `./data/jobtracker.db`.
+Gradle installe les dépendances du front (`npm ci`), le construit, puis lance Spring Boot qui sert
+l'interface React et l'API. L'application répond sur <http://localhost:8081>. La base est créée
+dans `./data/jobtracker.db`.
+
+Pour développer le front avec rechargement à chaud, garder le backend lancé et, dans un second
+terminal :
+
+```bash
+cd frontend
+npm run dev       # http://localhost:5173, les appels /api sont relayés vers le port 8081
+```
 
 Autres commandes :
 
 ```bash
-./gradlew build   # compile, teste et produit le jar
-./gradlew test    # tests unitaires seuls
+./gradlew build                  # construit le front, compile, teste et produit le jar
+./gradlew build -PskipFrontend   # même chose sans lancer npm (réutilise frontend/dist s'il existe)
+./gradlew test                   # tests unitaires seuls (Node n'est pas nécessaire)
 ```
 
 ### En conteneur (Podman)
@@ -84,18 +95,20 @@ Aucun secret n'est nécessaire.
 
 | Domaine | Choix | Pourquoi |
 |---|---|---|
-| Back | Java 21, Spring Boot 3.5 (Web, Data JPA, Validation, Scheduling) | écosystème standard, records Java pour les DTO |
-| Front | Thymeleaf + HTMX 2 (servi localement) | interface dynamique (recherche, timeline, statuts) sans framework JavaScript ni étape de build front |
+| Back | Java 21, Spring Boot 3.5 (Web, Data JPA, Validation, Scheduling), API REST JSON sous `/api` | écosystème standard, records Java pour les DTO |
+| Front | React 19 + TypeScript, Vite, React Router, Recharts | application monopage typée ; le build est embarqué dans le jar et servi par Spring (un seul processus, pas de CORS) |
 | Base | SQLite via `sqlite-jdbc` et le dialecte Hibernate communautaire | zéro installation, un seul fichier, suffisant pour un usage personnel |
-| Conteneur | Containerfile multi-étapes + `compose.yaml`, Podman rootless | image finale sur JRE seul, utilisateur non-root, pas de démon |
+| Conteneur | Containerfile multi-étapes (Node → JDK → JRE) + `compose.yaml`, Podman rootless | image finale sur JRE seul, utilisateur non-root, pas de démon |
 
 Principes appliqués :
 
-- **Aucune entité JPA dans les vues** : les controllers ne manipulent que des DTO (records).
-- **Validation** avec Bean Validation sur les formulaires ; messages en français.
-- **Erreurs** : les erreurs techniques (404, 500) sont centralisées dans un `@ControllerAdvice` ;
-  les erreurs métier d'un formulaire ou d'un fragment HTMX sont renvoyées par le controller
-  en `422`, avec le fragment et ses messages.
+- **Contrat d'API d'abord** : routes, DTO et codes d'erreur sont fixés avant l'implémentation ;
+  les types TypeScript du front sont le miroir exact des DTO Java.
+- **Aucune entité JPA dans les réponses** : les controllers ne manipulent que des DTO (records).
+- **Validation** avec Bean Validation sur les corps JSON ; messages en français.
+- **Erreurs** : toutes centralisées dans un `@RestControllerAdvice`, au format unique
+  `{ message, fieldErrors }` (`422` pour la validation et les règles métier, `404`, `400`,
+  `500` sans stack trace) ; le front affiche les erreurs sous chaque champ.
 - **Temps injecté** : une `Clock` est injectée partout, jamais de `LocalDate.now()` direct, ce
   qui rend la détection des relances et les statistiques testables à date fixe.
 - **Logique métier isolée** dans des classes pures (`ApplicationStatus`, `FollowUpPolicy`,
@@ -103,8 +116,8 @@ Principes appliqués :
 - **Tests ciblés** : uniquement des tests unitaires sur la logique critique — transitions de
   statut, détection des relances, calcul des taux (17 tests). Pas de tests de controllers,
   d'intégration ou E2E : choix assumé pour un projet de cette taille.
-- **Aucune bibliothèque de graphiques** : les statistiques sont des tableaux HTML avec des
-  barres CSS proportionnelles.
+- **Graphiques Recharts** chargés à la demande (seulement sur la page Statistiques), avec les
+  données aussi disponibles en tableau pour l'accessibilité.
 
 ## Architecture
 
@@ -113,13 +126,15 @@ src/main/java/fr/jobtracker
 ├── domain       entités JPA, enums, règles métier pures
 ├── repository   interfaces Spring Data
 ├── service      logique métier et transactions
-├── controller   pages et fragments HTMX
+├── controller   controllers REST (/api) et gestion des erreurs
 ├── dto          records d'entrée (validés) et de sortie
-├── config       Clock, scheduling, création du dossier de la base
+├── config       Clock, JSON, service de l'app React, création du dossier de la base
 └── scheduler    job quotidien de détection des relances
-src/main/resources
-├── templates    Thymeleaf (une page par écran + fichiers de fragments)
-└── static       CSS, htmx.min.js, app.js (copie du brouillon, messages d'erreur)
+frontend/src
+├── api          client HTTP unique, une fonction par route
+├── types.ts     miroir des DTO
+├── pages        un écran par route (entreprises, candidatures, relances, statistiques)
+└── components   layout, champs de formulaire, états chargement / vide / erreur
 ```
 
 ## Limites connues
@@ -128,12 +143,10 @@ src/main/resources
   local, pour une seule personne. Elle ne doit pas être exposée sur un réseau.
 - **Schéma géré par `ddl-auto=update`**, sans outil de migration (Flyway, Liquibase) :
   suffisant ici, à remplacer avant toute évolution sérieuse du modèle.
-- **Compteur « À relancer »** : après « Marquer comme relancée », le compteur de la barre de
-  navigation se met à jour au rechargement de la page.
 - **Podman rootless** : sans démon, `restart: unless-stopped` ne relance pas le conteneur
   après un redémarrage de WSL ou de la machine (il faut `podman compose up -d`, ou activer
   `podman-restart.service`).
 - **`podman compose` sous WSL** : si `podman-compose` est installé dans `~/.local/bin`, il
   faut un shell de connexion (`bash -l`) pour qu'il soit dans le `PATH`.
 - **Copie du brouillon** : elle utilise l'API Clipboard du navigateur ; si elle est refusée,
-  le texte est sélectionné pour un Ctrl+C manuel.
+  un message invite à sélectionner le texte et à le copier manuellement.
