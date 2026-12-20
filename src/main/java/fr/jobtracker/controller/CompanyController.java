@@ -1,125 +1,80 @@
 package fr.jobtracker.controller;
 
-import fr.jobtracker.dto.CompanyForm;
-import fr.jobtracker.dto.ContactForm;
+import fr.jobtracker.dto.CompanyDetail;
+import fr.jobtracker.dto.CompanyRequest;
+import fr.jobtracker.dto.CompanySummary;
+import fr.jobtracker.dto.ContactRequest;
+import fr.jobtracker.dto.ContactView;
+import fr.jobtracker.dto.Option;
+import fr.jobtracker.service.ApplicationService;
 import fr.jobtracker.service.CompanyService;
 import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
-import org.springframework.validation.BindingResult;
+import java.util.List;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.servlet.ModelAndView;
-import org.springframework.web.servlet.view.RedirectView;
+import org.springframework.web.bind.annotation.RestController;
 
-@Controller
-@RequestMapping("/companies")
+@RestController
+@RequestMapping("/api/companies")
 public class CompanyController {
 
-    private static final String FORM_VIEW = "companies/form";
-    private static final String CONTACTS_FRAGMENT = "companies/fragments :: contacts";
-
     private final CompanyService companyService;
+    private final ApplicationService applicationService;
 
-    public CompanyController(CompanyService companyService) {
+    public CompanyController(CompanyService companyService, ApplicationService applicationService) {
         this.companyService = companyService;
+        this.applicationService = applicationService;
     }
 
     @GetMapping
-    public String list(@RequestParam(required = false) String q, Model model) {
-        addSearchResults(q, model);
-        return "companies/list";
+    public List<CompanySummary> list(@RequestParam(required = false) String q) {
+        return companyService.search(q);
     }
 
-    @GetMapping("/rows")
-    public String rows(@RequestParam(required = false) String q, Model model) {
-        addSearchResults(q, model);
-        return "companies/fragments :: rows";
-    }
-
-    @GetMapping("/new")
-    public String newForm(Model model) {
-        model.addAttribute("form", CompanyForm.empty());
-        return FORM_VIEW;
+    @GetMapping("/options")
+    public List<Option> options() {
+        return applicationService.companyOptions();
     }
 
     @PostMapping
-    public ModelAndView create(@Valid @ModelAttribute("form") CompanyForm form, BindingResult result) {
-        if (result.hasErrors()) {
-            return unprocessable(FORM_VIEW);
-        }
-        return seeOther(companyService.create(form));
+    public ResponseEntity<CompanyDetail> create(@Valid @RequestBody CompanyRequest request) {
+        long id = companyService.create(request);
+        return ResponseEntity.created(Locations.of("/api/companies/{id}", id)).body(companyService.getDetail(id));
     }
 
     @GetMapping("/{id}")
-    public String detail(@PathVariable long id, Model model) {
-        model.addAttribute("company", companyService.getDetail(id));
-        model.addAttribute("contactForm", ContactForm.empty());
-        return "companies/detail";
+    public CompanyDetail detail(@PathVariable long id) {
+        return companyService.getDetail(id);
     }
 
-    @GetMapping("/{id}/edit")
-    public String editForm(@PathVariable long id, Model model) {
-        model.addAttribute("form", companyService.getForm(id));
-        model.addAttribute("companyId", id);
-        return FORM_VIEW;
+    @PutMapping("/{id}")
+    public CompanyDetail update(@PathVariable long id, @Valid @RequestBody CompanyRequest request) {
+        companyService.update(id, request);
+        return companyService.getDetail(id);
     }
 
-    @PostMapping("/{id}")
-    public ModelAndView update(@PathVariable long id, @Valid @ModelAttribute("form") CompanyForm form,
-                               BindingResult result, Model model) {
-        companyService.ensureExists(id);
-        if (result.hasErrors()) {
-            model.addAttribute("companyId", id);
-            return unprocessable(FORM_VIEW);
-        }
-        companyService.update(id, form);
-        return seeOther(id);
+    @GetMapping("/{id}/contacts")
+    public List<ContactView> contacts(@PathVariable long id) {
+        return companyService.getContacts(id);
     }
 
     @PostMapping("/{id}/contacts")
-    public ModelAndView addContact(@PathVariable long id, @Valid @ModelAttribute("contactForm") ContactForm form,
-                                   BindingResult result, Model model) {
-        if (result.hasErrors()) {
-            model.addAttribute("company", companyService.getDetail(id));
-            return unprocessable(CONTACTS_FRAGMENT);
-        }
-        model.addAttribute("company", companyService.addContact(id, form));
-        model.addAttribute("contactForm", ContactForm.empty());
-        return new ModelAndView(CONTACTS_FRAGMENT);
+    public ResponseEntity<ContactView> addContact(@PathVariable long id, @Valid @RequestBody ContactRequest request) {
+        ContactView contact = companyService.addContact(id, request);
+        return ResponseEntity.created(Locations.of("/api/companies/{id}/contacts/{contactId}", id, contact.id()))
+                .body(contact);
     }
 
     @DeleteMapping("/{id}/contacts/{contactId}")
-    public String deleteContact(@PathVariable long id, @PathVariable long contactId, Model model) {
-        model.addAttribute("company", companyService.deleteContact(id, contactId));
-        model.addAttribute("contactForm", ContactForm.empty());
-        return CONTACTS_FRAGMENT;
-    }
-
-    @GetMapping("/{id}/contacts/options")
-    public String contactOptions(@PathVariable long id, Model model) {
-        model.addAttribute("contacts", companyService.getContacts(id));
-        return "companies/fragments :: contact-options";
-    }
-
-    private void addSearchResults(String q, Model model) {
-        model.addAttribute("companies", companyService.search(q));
-        model.addAttribute("q", q);
-    }
-
-    private static ModelAndView unprocessable(String view) {
-        return new ModelAndView(view, HttpStatus.UNPROCESSABLE_ENTITY);
-    }
-
-    private static ModelAndView seeOther(long id) {
-        RedirectView redirect = new RedirectView("/companies/" + id, true);
-        redirect.setStatusCode(HttpStatus.SEE_OTHER);
-        return new ModelAndView(redirect);
+    public ResponseEntity<Void> deleteContact(@PathVariable long id, @PathVariable long contactId) {
+        companyService.deleteContact(id, contactId);
+        return ResponseEntity.noContent().build();
     }
 }

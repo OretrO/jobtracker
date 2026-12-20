@@ -1,11 +1,11 @@
 package fr.jobtracker.controller;
 
+import fr.jobtracker.dto.StatsView;
 import fr.jobtracker.service.StatsService;
-import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
 
-@Controller
+@RestController
 public class StatsController {
 
     private final StatsService statsService;
@@ -14,9 +14,8 @@ public class StatsController {
         this.statsService = statsService;
     }
 
-    @GetMapping("/stats")
-    public String stats(Model model) {
-        model.addAttribute("stats", statsService.compute());
-        return "stats/index";
+    @GetMapping("/api/stats")
+    public StatsView stats() {
+        return statsService.compute();
     }
 }

@@ -4,9 +4,9 @@ import fr.jobtracker.domain.Company;
 import fr.jobtracker.domain.Contact;
 import fr.jobtracker.dto.ApplicationSummary;
 import fr.jobtracker.dto.CompanyDetail;
-import fr.jobtracker.dto.CompanyForm;
+import fr.jobtracker.dto.CompanyRequest;
 import fr.jobtracker.dto.CompanySummary;
-import fr.jobtracker.dto.ContactForm;
+import fr.jobtracker.dto.ContactRequest;
 import fr.jobtracker.dto.ContactView;
 import fr.jobtracker.repository.CompanyRepository;
 import fr.jobtracker.repository.JobApplicationRepository;
@@ -65,36 +65,24 @@ public class CompanyService {
         return toDetail(find(id));
     }
 
-    public CompanyForm getForm(long id) {
-        Company company = find(id);
-        return new CompanyForm(company.getName(), company.getWebsite(), company.getSector(), company.getCity(),
-                company.getNotes());
-    }
-
     public List<ContactView> getContacts(long companyId) {
         return toViews(find(companyId).getContacts());
     }
 
-    public void ensureExists(long id) {
-        if (!companies.existsById(id)) {
-            throw companyNotFound(id);
-        }
-    }
-
     @Transactional
-    public long create(CompanyForm form) {
+    public long create(CompanyRequest form) {
         Company company = new Company(form.name(), LocalDateTime.now(clock));
         apply(form, company);
         return companies.save(company).getId();
     }
 
     @Transactional
-    public void update(long id, CompanyForm form) {
+    public void update(long id, CompanyRequest form) {
         apply(form, find(id));
     }
 
     @Transactional
-    public CompanyDetail addContact(long companyId, ContactForm form) {
+    public ContactView addContact(long companyId, ContactRequest form) {
         Company company = find(companyId);
         Contact contact = new Contact(company, form.fullName());
         contact.setPosition(form.position());
@@ -103,11 +91,11 @@ public class CompanyService {
         contact.setLinkedinUrl(form.linkedinUrl());
         company.addContact(contact);
         companies.flush();
-        return toDetail(company);
+        return toView(contact);
     }
 
     @Transactional
-    public CompanyDetail deleteContact(long companyId, long contactId) {
+    public void deleteContact(long companyId, long contactId) {
         Company company = find(companyId);
         Contact contact = company.getContacts().stream()
                 .filter(c -> c.getId() == contactId)
@@ -115,8 +103,6 @@ public class CompanyService {
                 .orElseThrow(() -> new NotFoundException("Contact " + contactId + " not found in company " + companyId));
         applications.detachContact(contact);
         company.removeContact(contact);
-        companies.flush();
-        return toDetail(company);
     }
 
     private Company find(long id) {
@@ -127,7 +113,7 @@ public class CompanyService {
         return new NotFoundException("Company " + id + " not found");
     }
 
-    private static void apply(CompanyForm form, Company company) {
+    private static void apply(CompanyRequest form, Company company) {
         company.setName(form.name());
         company.setWebsite(form.website());
         company.setSector(form.sector());

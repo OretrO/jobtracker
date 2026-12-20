@@ -21,7 +21,6 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-web'
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
     implementation 'org.springframework.boot:spring-boot-starter-validation'
-    implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
     implementation 'org.hibernate.orm:hibernate-community-dialects'
     runtimeOnly 'org.xerial:sqlite-jdbc'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
@@ -34,4 +33,39 @@ tasks.withType(JavaCompile).configureEach {
 
 tasks.named('test') {
     useJUnitPlatform()
+}
+
+def frontendDir = layout.projectDirectory.dir('frontend')
+def npm = System.getProperty('os.name').toLowerCase().contains('windows') ? 'npm.cmd' : 'npm'
+def skipFrontend = project.hasProperty('skipFrontend')
+
+def installFrontend = tasks.register('installFrontend', Exec) {
+    description = 'Installs the frontend dependencies (npm ci).'
+    workingDir frontendDir
+    commandLine npm, 'ci'
+    inputs.files(frontendDir.file('package.json'), frontendDir.file('package-lock.json'))
+    outputs.dir(frontendDir.dir('node_modules'))
+}
+
+def buildFrontend = tasks.register('buildFrontend', Exec) {
+    description = 'Builds the React app into frontend/dist (npm run build).'
+    dependsOn installFrontend
+    workingDir frontendDir
+    commandLine npm, 'run', 'build'
+    inputs.files(fileTree(frontendDir) {
+        exclude 'node_modules/**', 'dist/**'
+    })
+    outputs.dir(frontendDir.dir('dist'))
+}
+
+tasks.named('processResources') {
+    from(frontendDir.dir('dist')) {
+        into 'static'
+    }
+    mustRunAfter buildFrontend
+}
+
+if (!skipFrontend) {
+    tasks.named('bootJar') { dependsOn buildFrontend }
+    tasks.named('bootRun') { dependsOn buildFrontend }
 }

@@ -7,10 +7,9 @@ import fr.jobtracker.domain.Contact;
 import fr.jobtracker.domain.EventType;
 import fr.jobtracker.domain.JobApplication;
 import fr.jobtracker.dto.ApplicationDetail;
-import fr.jobtracker.dto.ApplicationForm;
+import fr.jobtracker.dto.ApplicationRequest;
 import fr.jobtracker.dto.ApplicationSummary;
-import fr.jobtracker.dto.ContactView;
-import fr.jobtracker.dto.EventForm;
+import fr.jobtracker.dto.EventRequest;
 import fr.jobtracker.dto.EventView;
 import fr.jobtracker.dto.Option;
 import fr.jobtracker.repository.ApplicationEventRepository;
@@ -20,7 +19,6 @@ import java.text.Collator;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -60,11 +58,7 @@ public class ApplicationService {
         return ApplicationMapper.toDetail(find(id));
     }
 
-    public ApplicationForm getForm(long id) {
-        return ApplicationMapper.toForm(find(id));
-    }
-
-    public void ensureExists(long id) {
+    private void ensureExists(long id) {
         if (!applications.existsById(id)) {
             throw applicationNotFound(id);
         }
@@ -78,21 +72,8 @@ public class ApplicationService {
                 .toList();
     }
 
-    public List<ContactView> contactOptions(Long companyId) {
-        if (companyId == null) {
-            return List.of();
-        }
-        return companies.findById(companyId)
-                .map(company -> company.getContacts().stream()
-                        .sorted(Comparator.comparing(Contact::getFullName, Collator.getInstance(Locale.FRENCH)))
-                        .map(c -> new ContactView(c.getId(), c.getFullName(), c.getPosition(), c.getEmail(),
-                                c.getPhone(), c.getLinkedinUrl()))
-                        .toList())
-                .orElse(List.of());
-    }
-
     @Transactional
-    public long create(ApplicationForm form) {
+    public long create(ApplicationRequest form) {
         Company company = findCompany(form);
         JobApplication application = new JobApplication(company, LocalDateTime.now(clock));
         apply(form, company, application);
@@ -100,7 +81,7 @@ public class ApplicationService {
     }
 
     @Transactional
-    public void update(long id, ApplicationForm form) {
+    public void update(long id, ApplicationRequest form) {
         JobApplication application = find(id);
         apply(form, findCompany(form), application);
     }
@@ -128,26 +109,24 @@ public class ApplicationService {
                 .toList();
     }
 
-    public EventForm newEventForm() {
-        return new EventForm(null, LocalDateTime.now(clock).truncatedTo(ChronoUnit.MINUTES), null);
-    }
-
     @Transactional
-    public void addEvent(long id, EventForm form) {
+    public EventView addEvent(long id, EventRequest form) {
         JobApplication application = find(id);
         if (form.type() == EventType.CHANGEMENT_STATUT) {
             throw new FieldRuleException("type", "Ce type d'événement est créé automatiquement.");
         }
-        events.save(new ApplicationEvent(application, form.type(), form.occurredAt(), form.content()));
+        ApplicationEvent event = events.save(
+                new ApplicationEvent(application, form.type(), form.occurredAt(), form.content()));
         application.setFollowUpDue(false);
+        return ApplicationMapper.toEventView(event);
     }
 
-    private Company findCompany(ApplicationForm form) {
+    private Company findCompany(ApplicationRequest form) {
         return companies.findById(form.companyId())
                 .orElseThrow(() -> new FieldRuleException("companyId", "Cette entreprise n'existe pas."));
     }
 
-    private void apply(ApplicationForm form, Company company, JobApplication application) {
+    private void apply(ApplicationRequest form, Company company, JobApplication application) {
         application.setCompany(company);
         application.setContact(findContact(company, form.contactId()));
         application.setPosition(form.position());
