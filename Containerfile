@@ -1,10 +1,18 @@
+FROM docker.io/library/node:26-slim AS frontend
+WORKDIR /workspace/frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend/ ./
+RUN npm run build
+
 FROM docker.io/library/eclipse-temurin:21-jdk AS build
 WORKDIR /workspace
 COPY gradlew settings.gradle build.gradle ./
 COPY gradle gradle
 RUN chmod +x gradlew && ./gradlew --no-daemon dependencies > /dev/null
 COPY src src
-RUN ./gradlew bootJar -x test --no-daemon
+COPY --from=frontend /workspace/frontend/dist frontend/dist
+RUN ./gradlew bootJar -x test --no-daemon -PskipFrontend
 RUN test "$(ls build/libs/*.jar | grep -v -- '-plain\.jar$' | wc -l)" -eq 1 \
     && cp "$(ls build/libs/*.jar | grep -v -- '-plain\.jar$')" app.jar
 
